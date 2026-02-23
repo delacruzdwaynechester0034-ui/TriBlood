@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tri-Blood AI System</title>
+    <link rel="icon" href="data:,">
+    <script src="https://unpkg.com/@tailwindcss/browser@4"></script>
+    <script src="https://cdn.roboflow.com/0.2.26/roboflow.js"></script>
+    <style>
+        body { background: linear-gradient(135deg, #8B0000 0%, #FFFFFF 100%); min-height: 100vh; font-family: sans-serif; }
+        .glass { background: rgba(255, 255, 255, 0.95); backdrop-filter: blur(10px); border-radius: 20px; box-shadow: 0 10px 30px rgba(0,0,0,0.3); }
+        .result-shimmer { background: linear-gradient(90deg, #f0f0f0 25%, #e0e0e0 50%, #f0f0f0 75%); background-size: 200% 100%; animation: shimmer 1.5s infinite; }
+        @keyframes shimmer { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
+    </style>
+</head>
+<body class="flex flex-col items-center justify-center p-4 py-12 space-y-8">
+
+    <div class="max-w-5xl w-full glass p-8 md:p-12">
+        <h2 class="text-xs font-black tracking-[0.3em] text-red-800 mb-2 uppercase text-center md:text-left">About Our Website</h2>
+        <div class="grid md:grid-cols-2 gap-8">
+            <div>
+                <h3 class="text-2xl font-bold text-gray-800 mb-3">What is Tri-Blood?</h3>
+                <p class="text-gray-600 leading-relaxed text-sm">
+                    Tri-Blood is an AI-powered image detection system designed to provide rapid identification of three genetic red blood cell disorders: <strong>G6PD Deficiency, Sickle Cell Anemia, and Thalassemia</strong>. By utilizing high-performance deep learning models, the platform serves as a specialized diagnostic aid to enhance blood transfusion safety.
+                </p>
+            </div>
+            <div>
+                <h3 class="text-2xl font-bold text-gray-800 mb-3">Why Use It?</h3>
+                <p class="text-gray-600 leading-relaxed text-sm">
+                    Traditional blood screening often relies on manual microscopic evaluation, which is time-consuming, expensive, and prone to human error—especially in regions with limited resources. Tri-Blood automates the detection process, significantly reducing screening time and improving the accuracy and accessibility of services.
+                </p>
+            </div>
+        </div>
+    </div>
+
+    <div class="max-w-5xl w-full grid md:grid-cols-2 gap-6">
+        <div class="glass p-8 text-center flex flex-col items-center">
+            <h1 class="text-4xl font-black text-red-800 mb-1">TRI-BLOOD</h1>
+            <p class="text-gray-600 text-[10px] md:text-xs font-bold uppercase tracking-widest mb-6">
+                AI-Based Red Blood Cell Disorder Morphological Identification
+            </p>
+            
+            <div class="relative w-full aspect-video bg-gray-100 rounded-xl overflow-hidden mb-6 border-2 border-gray-200 flex items-center justify-center">
+                <video id="webcam" autoplay playsinline class="hidden w-full h-full object-cover"></video>
+                <div id="placeholder-icon" class="text-gray-300 flex flex-col items-center">
+                    <p class="text-xs font-bold" id="placeholder-text">INITIALIZING AI...</p>
+                </div>
+            </div>
+            <canvas id="capture-canvas" class="hidden"></canvas>
+
+            <div class="w-full space-y-3">
+                <input type="file" id="upload" class="hidden" accept=".jpg, .jpeg, .png">
+                <button onclick="document.getElementById('upload').click()" class="w-full py-4 bg-red-700 text-white rounded-xl font-bold hover:bg-red-800 transition shadow-lg uppercase tracking-wider cursor-pointer">
+                    Upload Microscopy Image
+                </button>
+                
+                <div class="grid grid-cols-2 gap-3">
+                    <button id="webcam-btn" class="w-full py-3 bg-white border-2 border-red-700 text-red-700 rounded-xl font-bold hover:bg-red-50 transition uppercase text-sm cursor-pointer">
+                         Webcam
+                    </button>
+                    <button id="capture-btn" class="hidden w-full py-3 bg-blue-600 text-white rounded-xl font-bold shadow-md hover:bg-blue-700 transition uppercase text-sm cursor-pointer">
+                        Analyze
+                    </button>
+                    <div id="btn-spacer" class="w-full py-3 bg-gray-100 rounded-xl border-2 border-dashed border-gray-300 text-gray-400 font-bold text-xs flex items-center justify-center uppercase">
+                        Capture Off
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="glass p-8 flex flex-col">
+            <div class="mb-4">
+                <div id="ai-status-tag" class="text-[10px] font-bold bg-gray-200 text-gray-600 px-2 py-1 rounded inline-block mb-4 transition-colors">AI STATUS: DISCONNECTED</div>
+                <p class="text-xs text-gray-400 uppercase font-black tracking-widest mb-4">Morphology Reference</p>
+                <div class="grid grid-cols-2 gap-3 text-[10px] font-bold">
+                    <div class="p-2 border rounded-lg flex items-center bg-white"><span class="w-2 h-2 bg-blue-600 rounded-full mr-2"></span> THALASSEMIA</div>
+                    <div class="p-2 border rounded-lg flex items-center bg-white"><span class="w-2 h-2 bg-green-500 rounded-full mr-2"></span> G6PD DEF.</div>
+                    <div class="p-2 border rounded-lg flex items-center bg-white"><span class="w-2 h-2 bg-orange-500 rounded-full mr-2"></span> SICKLE CELL</div>
+                    <div class="p-2 border rounded-lg flex items-center bg-white"><span class="w-2 h-2 bg-yellow-400 rounded-full mr-2"></span> NORMAL RBC</div>
+                </div>
+            </div>
+
+            <div class="flex-grow flex flex-col justify-center">
+                <div id="result-display" class="h-64 flex flex-col items-center justify-center border-4 border-dashed border-gray-200 rounded-3xl text-center p-6 transition-all duration-500">
+                    <span class="text-gray-300 font-bold text-lg uppercase tracking-widest">Awaiting Analysis</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="max-w-5xl w-full grid md:grid-cols-2 gap-6">
+        <div class="glass p-8">
+            <h3 class="text-xl font-bold text-gray-800 mb-6 border-b pb-2">How It Works</h3>
+            <div class="space-y-6">
+                <div class="flex items-start gap-4">
+                    <span class="flex-none bg-red-800 text-white w-8 h-8 rounded-full flex items-center justify-center font-bold">1</span>
+                    <div>
+                        <h4 class="font-bold text-gray-800 text-sm uppercase">Image Upload</h4>
+                        <p class="text-xs text-gray-600">Users provide microscopic blood smear images to the platform via upload or live camera.</p>
+                    </div>
+                </div>
+                <div class="flex items-start gap-4">
+                    <span class="flex-none bg-red-800 text-white w-8 h-8 rounded-full flex items-center justify-center font-bold">2</span>
+                    <div>
+                        <h4 class="font-bold text-gray-800 text-sm uppercase">AI Analysis</h4>
+                        <p class="text-xs text-gray-600">The system examines red blood cells for specific patterns, such as bite cells or sickle shapes.</p>
+                    </div>
+                </div>
+                <div class="flex items-start gap-4">
+                    <span class="flex-none bg-red-800 text-white w-8 h-8 rounded-full flex items-center justify-center font-bold">3</span>
+                    <div>
+                        <h4 class="font-bold text-gray-800 text-sm uppercase">Instant Results</h4>
+                        <p class="text-xs text-gray-600">Within seconds, the system classifies the sample as normal or identifies a specific disorder.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="glass p-8 flex flex-col justify-center bg-white border-2 border-gray-100">
+            <h3 class="text-xl font-black mb-4 text-black">Our Commitment to Health</h3>
+            <p class="text-black leading-relaxed text-sm mb-6">
+                Our research directly aligns with the United Nations' Sustainable Development Goals (<strong>SDGs 3, 9, and 10</strong>) by fostering healthcare innovation and promoting equitable access to safe blood for all communities.
+            </p>
+            <div class="flex flex-wrap gap-3">
+                <span class="px-3 py-1 bg-gray-100 text-black rounded-full text-[10px] font-bold border border-gray-200 uppercase">SDG 3: Good Health</span>
+                <span class="px-3 py-1 bg-gray-100 text-black rounded-full text-[10px] font-bold border border-gray-200 uppercase">SDG 9: Innovation</span>
+                <span class="px-3 py-1 bg-gray-100 text-black rounded-full text-[10px] font-bold border border-gray-200 uppercase">SDG 10: Reduced Inequalities</span>
+            </div>
+        </div>
+    </div>
+
+    <script>
+    // UPDATED WITH YOUR NEW PUBLISHABLE KEY
+    const ROBOFLOW_API_KEY = "rf_PXrU7KiZBhM4TrLiJbynhPPvHfL2";
+    const MODEL_NAME = "tri-blood-iw3al";
+    const MODEL_VERSION = 18;
+
+    const upload = document.getElementById('upload');
+    const webcam = document.getElementById('webcam');
+    const webcamBtn = document.getElementById('webcam-btn');
+    const captureBtn = document.getElementById('capture-btn');
+    const btnSpacer = document.getElementById('btn-spacer');
+    const canvas = document.getElementById('capture-canvas');
+    const resultDisplay = document.getElementById('result-display');
+    const statusTag = document.getElementById('ai-status-tag');
+    const placeholderText = document.getElementById('placeholder-text');
+
+    let stream = null;
+    let cellModel = null;
+
+    async function initializeAI() {
+        try {
+            cellModel = await roboflow.load({
+                apiKey: ROBOFLOW_API_KEY,
+                model: MODEL_NAME,
+                version: MODEL_VERSION
+            });
+
+            if (cellModel) {
+                statusTag.innerText = "AI STATUS: ONLINE";
+                statusTag.className = "text-[10px] font-bold bg-green-100 text-green-600 px-2 py-1 rounded inline-block mb-4";
+                placeholderText.innerText = "READY FOR SAMPLE";
+            }
+        } catch (err) {
+            statusTag.innerText = "AI STATUS: OFFLINE";
+            statusTag.className = "text-[10px] font-bold bg-red-100 text-red-600 px-2 py-1 rounded inline-block mb-4";
+            placeholderText.innerText = "CONNECTION FAILED";
+        }
+    }
+
+    initializeAI();
+
+    async function analyze(source) {
+        if (!cellModel) return;
+        resultDisplay.className = "h-64 flex flex-col items-center justify-center border-4 border-dashed border-gray-200 rounded-3xl text-center p-6 result-shimmer";
+        resultDisplay.innerHTML = '<span class="text-red-800 font-black tracking-widest text-sm uppercase">AI Is Scanning...</span>';
+
+        try {
+            const predictions = await cellModel.detect(source);
+            resultDisplay.classList.remove('result-shimmer');
+
+            if (predictions && predictions.length > 0) {
+                const best = predictions.sort((a,b) => b.confidence - a.confidence)[0];
+                const label = best.class.toUpperCase();
+                const conf = Math.round(best.confidence * 100);
+                const isNormal = label.includes('NORMAL');
+
+                resultDisplay.className = `h-64 flex flex-col items-center justify-center rounded-3xl text-center p-6 shadow-2xl border-4 transition-all duration-500 ${isNormal ? 'bg-green-50 border-green-400 text-green-700' : 'bg-red-50 border-red-400 text-red-700'}`;
+                resultDisplay.innerHTML = `
+                    <span class="text-xs font-bold opacity-60 mb-2 uppercase text-gray-500">Analysis Result:</span>
+                    <span class="text-3xl font-black tracking-tight">${label}</span>
+                    <span class="text-xs mt-4 font-bold bg-white px-4 py-1 rounded-full shadow-sm text-gray-700 border border-gray-100">${conf}% Confidence</span>
+                `;
+            } else {
+                resultDisplay.className = "h-64 flex flex-col items-center justify-center border-4 border-dashed border-gray-200 rounded-3xl text-center p-6";
+                resultDisplay.innerHTML = '<span class="text-gray-400 font-bold uppercase text-sm tracking-widest">No Cells Identified</span>';
+            }
+        } catch(e) {
+            resultDisplay.innerHTML = '<span class="text-red-600 font-bold uppercase text-xs">AI Scan Failed</span>';
+        }
+    }
+
+    upload.addEventListener('change', (e) => {
+        if(e.target.files[0]){
+            const img = new Image();
+            img.src = URL.createObjectURL(e.target.files[0]);
+            img.onload = () => analyze(img);
+        }
+    });
+
+    webcamBtn.addEventListener('click', async () => {
+        if(!stream){
+            try{
+                stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" } });
+                webcam.srcObject = stream;
+                webcam.classList.remove('hidden');
+                document.getElementById('placeholder-icon').classList.add('hidden');
+                captureBtn.classList.remove('hidden');
+                btnSpacer.classList.add('hidden');
+                webcamBtn.innerText = "Stop Cam";
+            } catch(err) { alert("Camera Access Denied."); }
+        } else {
+            stream.getTracks().forEach(t => t.stop());
+            stream = null;
+            webcam.classList.add('hidden');
+            document.getElementById('placeholder-icon').classList.remove('hidden');
+            captureBtn.classList.add('hidden');
+            btnSpacer.classList.remove('hidden');
+            webcamBtn.innerText = "Webcam";
+        }
+    });
+
+    captureBtn.addEventListener('click', () => {
+        canvas.width = webcam.videoWidth;
+        canvas.height = webcam.videoHeight;
+        canvas.getContext('2d').drawImage(webcam, 0, 0);
+        analyze(canvas);
+    });
+    </script>
+</body>
+</html>
